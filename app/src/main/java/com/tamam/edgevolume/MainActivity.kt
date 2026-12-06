@@ -68,6 +68,18 @@ class MainActivity : Activity() {
             tvSens.visibility = vis; sbSens.visibility = vis
         }
 
+        // Mode: buttons or touch (swipe). Each mode remembers its own style.
+        val rgMode = findViewById<RadioGroup>(R.id.rgMode)
+        rgMode.setOnCheckedChangeListener { _, id ->
+            val touch = id == R.id.rbTouch
+            if (touch != prefs.touchMode) {
+                prefs.touchMode = touch
+                updateSensVisibility()
+                updateStyleLabel()
+                refreshOverlay()
+            }
+        }
+
         // Styles page
         findViewById<View>(R.id.btnStyles).setOnClickListener {
             startActivity(Intent(this, StylesActivity::class.java))
@@ -145,6 +157,12 @@ class MainActivity : Activity() {
         }
         if (granted && prefs.enabled) OverlayService.start(this)
         updateSensVisibility()
+        // The styles page may have changed the mode.
+        findViewById<RadioGroup>(R.id.rgMode).check(if (prefs.touchMode) R.id.rbTouch else R.id.rbButtons)
+        updateStyleLabel()
+    }
+
+    private fun updateStyleLabel() {
         val b = Styles.BUTTONS.firstOrNull { it.key == prefs.buttonStyle }?.name ?: ""
         val i = Styles.INDICATORS.firstOrNull { it.key == prefs.indicatorStyle }?.name ?: ""
         findViewById<TextView>(R.id.tvCurrentStyles).text = getString(R.string.current_styles, b, i)

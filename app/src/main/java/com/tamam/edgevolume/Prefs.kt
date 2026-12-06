@@ -22,12 +22,26 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("touch_mode", false)
         set(v) = sp.edit().putBoolean("touch_mode", v).apply()
 
-    /** Button style key (see Styles.BUTTONS). Touch styles switch the app to swipe mode. */
+    /** Style used in buttons mode (+/−). */
+    var btnStyle: String
+        get() = sp.getString("btn_style", null)
+            ?: sp.getString("button_style", null)?.takeIf { it !in Styles.TOUCH_STYLES }
+            ?: "classic"
+        set(v) = sp.edit().putString("btn_style", v).apply()
+
+    /** Style used in touch (swipe) mode. */
+    var touchStyle: String
+        get() = sp.getString("touch_style", null)
+            ?: sp.getString("button_style", null)?.takeIf { it in Styles.TOUCH_STYLES }
+            ?: "strip"
+        set(v) = sp.edit().putString("touch_style", v).apply()
+
+    /** Active style for the current mode. Choosing a touch style switches to touch mode and vice versa. */
     var buttonStyle: String
-        get() = sp.getString("button_style", null) ?: if (touchMode) "strip" else "classic"
+        get() = if (touchMode) touchStyle else btnStyle
         set(v) {
-            sp.edit().putString("button_style", v).apply()
-            touchMode = v in Styles.TOUCH_STYLES
+            if (v in Styles.TOUCH_STYLES) { touchStyle = v; touchMode = true }
+            else { btnStyle = v; touchMode = false }
         }
 
     /** Indicator style key (see Styles.INDICATORS). */

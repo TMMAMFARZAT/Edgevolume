@@ -32,6 +32,29 @@
             android:textSize="18sp"
             android:textStyle="bold" />
 
+        <TextView style="@style/Section" android:text="@string/mode" />
+
+        <RadioGroup
+            android:id="@+id/rgMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbButtons"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="@string/mode_buttons" />
+
+            <RadioButton
+                android:id="@+id/rbTouch"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="@string/mode_touch" />
+        </RadioGroup>
+
         <TextView
             android:id="@+id/btnStyles"
             android:layout_width="match_parent"
