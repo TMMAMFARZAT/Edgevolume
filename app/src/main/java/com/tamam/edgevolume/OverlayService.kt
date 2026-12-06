@@ -235,18 +235,39 @@ class OverlayService : Service() {
         }
     }
 
+    /** The stream the last key press actually changed (media by default, like Samsung's volume keys). */
+    private var lastStream = AudioManager.STREAM_MUSIC
+    private val watchedStreams = intArrayOf(
+        AudioManager.STREAM_MUSIC, AudioManager.STREAM_RING, AudioManager.STREAM_VOICE_CALL,
+        AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_ALARM, AudioManager.STREAM_SYSTEM
+    )
+
+    private fun snapshot(): IntArray = IntArray(watchedStreams.size) { audio.getStreamVolume(watchedStreams[it]) }
+
     private fun adjust(direction: Int, v: View) {
         val flags = if (prefs.showSystemPanel) AudioManager.FLAG_SHOW_UI else 0
-        // Same behaviour as hardware keys: changes media volume while playing, otherwise ringer.
+        val before = snapshot()
+        // Same behaviour as the hardware keys (the system picks the stream).
         audio.adjustSuggestedStreamVolume(direction, AudioManager.USE_DEFAULT_STREAM_TYPE, flags)
         if (prefs.haptic) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        detectStream(before)
         showLevel()
+        // The volume change can land a moment later on some phones: check again shortly.
+        handler.postDelayed({ detectStream(before); showLevel() }, 120)
+    }
+
+    /** Find which stream changed; if none changed (already at max/min) keep the previous one. */
+    private fun detectStream(before: IntArray) {
+        val after = snapshot()
+        for (i in watchedStreams.indices) {
+            if (after[i] != before[i]) { lastStream = watchedStreams[i]; return }
+        }
+        if (audio.isMusicActive) lastStream = AudioManager.STREAM_MUSIC
     }
 
     private fun currentPercent(): Int {
-        val stream = if (audio.isMusicActive) AudioManager.STREAM_MUSIC else AudioManager.STREAM_RING
-        val max = audio.getStreamMaxVolume(stream).coerceAtLeast(1)
-        return audio.getStreamVolume(stream) * 100 / max
+        val max = audio.getStreamMaxVolume(lastStream).coerceAtLeast(1)
+        return audio.getStreamVolume(lastStream) * 100 / max
     }
 
     /** Show the level: circle in the screen centre, or % on the middle strip. */
