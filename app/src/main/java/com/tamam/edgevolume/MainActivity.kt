@@ -89,8 +89,11 @@ class MainActivity : Activity() {
         val rg = findViewById<RadioGroup>(R.id.rgSide)
         rg.check(if (prefs.rightSide) R.id.rbRight else R.id.rbLeft)
         rg.setOnCheckedChangeListener { _, id ->
-            prefs.rightSide = id == R.id.rbRight
-            refreshOverlay()
+            val right = id == R.id.rbRight
+            if (right != prefs.rightSide) {
+                prefs.rightSide = right
+                refreshOverlay()
+            }
         }
 
         // Size
@@ -160,6 +163,8 @@ class MainActivity : Activity() {
         // The styles page may have changed the mode.
         findViewById<RadioGroup>(R.id.rgMode).check(if (prefs.touchMode) R.id.rbTouch else R.id.rbButtons)
         updateStyleLabel()
+        // The buttons may have been dragged to the other edge.
+        findViewById<RadioGroup>(R.id.rgSide).check(if (prefs.rightSide) R.id.rbRight else R.id.rbLeft)
     }
 
     private fun updateStyleLabel() {

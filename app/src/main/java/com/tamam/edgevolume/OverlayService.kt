@@ -65,12 +65,7 @@ class OverlayService : Service() {
         }
         // (Re)build the overlay with the current settings.
         removeOverlay()
-        val style = prefs.buttonStyle
-        when {
-            style in Styles.TOUCH_STYLES -> addTouchStrip(style)
-            style == "classic" -> addOverlay()
-            else -> addStyledButtons(style)
-        }
+        buildOverlay()
         return START_STICKY
     }
 
@@ -270,6 +265,35 @@ class OverlayService : Service() {
         params = lp
     }
 
+    private fun buildOverlay() {
+        val style = prefs.buttonStyle
+        when {
+            style in Styles.TOUCH_STYLES -> addTouchStrip(style)
+            style == "classic" -> addOverlay()
+            else -> addStyledButtons(style)
+        }
+    }
+
+    /** While moving: follow the finger sideways too. */
+    private fun followX(lp: WindowManager.LayoutParams, rawX: Float) {
+        val sw = resources.displayMetrics.widthPixels
+        val vw = root?.width ?: 0
+        lp.x = (if (prefs.rightSide) sw - rawX - vw / 2f else rawX - vw / 2f).toInt().coerceIn(0, (sw - vw).coerceAtLeast(0))
+    }
+
+    /** On release: snap to the nearest edge (switching sides if the finger crossed the middle). */
+    private fun finishMove(lp: WindowManager.LayoutParams, rawX: Float, baseX: Int) {
+        prefs.posY = lp.y
+        val toRight = rawX > resources.displayMetrics.widthPixels / 2f
+        if (toRight != prefs.rightSide) {
+            prefs.rightSide = toRight
+            handler.post { removeOverlay(); buildOverlay() }
+        } else {
+            lp.x = baseX
+            root?.let { runCatching { wm.updateViewLayout(it, lp) } }
+        }
+    }
+
     private fun removeOverlay() {
         handler.removeCallbacks(hideCircle)
         removeCircle()
@@ -392,6 +416,7 @@ class OverlayService : Service() {
     private fun dragListener(lp: WindowManager.LayoutParams, totalH: Int): View.OnTouchListener {
         var startRawY = 0f
         var startY = 0
+        val baseX = lp.x
         return View.OnTouchListener { v, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -402,11 +427,12 @@ class OverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val maxY = (resources.displayMetrics.heightPixels - totalH).coerceAtLeast(0)
                     lp.y = (startY + (e.rawY - startRawY).toInt()).coerceIn(0, maxY)
+                    followX(lp, e.rawX)
                     root?.let { runCatching { wm.updateViewLayout(it, lp) } }
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    prefs.posY = lp.y
+                    finishMove(lp, e.rawX, baseX)
                     v.performClick()
                     true
                 }
@@ -473,6 +499,7 @@ class OverlayService : Service() {
                     if (moveMode) {
                         val maxY = (resources.displayMetrics.heightPixels - height).coerceAtLeast(0)
                         lp.y = (startY0 + (e.rawY - downRawY).toInt()).coerceIn(0, maxY)
+                        followX(lp, e.rawX)
                         root?.let { runCatching { wm.updateViewLayout(it, lp) } }
                     } else {
                         if (!moved && kotlin.math.abs(e.rawY - downRawY) > slop) {
@@ -489,7 +516,7 @@ class OverlayService : Service() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     handler.removeCallbacks(longPress)
-                    if (moveMode) prefs.posY = lp.y
+                    if (moveMode) finishMove(lp, e.rawX, 0)
                     moveMode = false
                     strip.alpha = 1f
                     if (e.actionMasked == MotionEvent.ACTION_UP) v.performClick()
