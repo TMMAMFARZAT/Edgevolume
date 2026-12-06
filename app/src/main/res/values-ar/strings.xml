@@ -8,7 +8,8 @@
     <string name="side">حافة الشاشة</string>
     <string name="right">اليمين</string>
     <string name="left">اليسار</string>
-    <string name="size">حجم الزر: %1$d</string>
+    <string name="size">طول الأزرار: %1$d</string>
+    <string name="width">عرض الأزرار: %1$d</string>
     <string name="opacity">درجة الوضوح: %1$d%%</string>
     <string name="color">لون الأزرار</string>
     <string name="show_panel">إظهار لوحة الصوت الخاصة بالنظام عند الضغط</string>

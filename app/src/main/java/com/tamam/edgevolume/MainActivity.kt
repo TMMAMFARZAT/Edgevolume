@@ -95,6 +95,16 @@ class MainActivity : Activity() {
             tvSize.text = getString(R.string.size, v)
         })
 
+        // Width
+        val tvWidth = findViewById<TextView>(R.id.tvWidth)
+        val sbWidth = findViewById<SeekBar>(R.id.sbWidth)
+        sbWidth.progress = prefs.widthDp
+        tvWidth.text = getString(R.string.width, prefs.widthDp)
+        sbWidth.setOnSeekBarChangeListener(seek { v ->
+            prefs.widthDp = v
+            tvWidth.text = getString(R.string.width, v)
+        })
+
         // Opacity
         val tvOpacity = findViewById<TextView>(R.id.tvOpacity)
         val sbOpacity = findViewById<SeekBar>(R.id.sbOpacity)

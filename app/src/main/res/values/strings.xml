@@ -8,7 +8,8 @@
     <string name="side">Screen edge</string>
     <string name="right">Right</string>
     <string name="left">Left</string>
-    <string name="size">Button size: %1$d</string>
+    <string name="size">Button length: %1$d</string>
+    <string name="width">Button width: %1$d</string>
     <string name="opacity">Opacity: %1$d%%</string>
     <string name="color">Button color</string>
     <string name="show_panel">Show system volume panel when pressing</string>

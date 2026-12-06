@@ -92,7 +92,16 @@
             android:id="@+id/sbSize"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:min="32"
+            android:min="30"
+            android:max="120" />
+
+        <TextView android:id="@+id/tvWidth" style="@style/Section" />
+
+        <SeekBar
+            android:id="@+id/sbWidth"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:min="12"
             android:max="80" />
 
         <TextView android:id="@+id/tvOpacity" style="@style/Section" />

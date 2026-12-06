@@ -22,7 +22,12 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("touch_mode", false)
         set(v) = sp.edit().putBoolean("touch_mode", v).apply()
 
-    /** Button size in dp (32..80) */
+    /** Button width in dp (12..80). Touch strip width = 40 % of it. */
+    var widthDp: Int
+        get() = sp.getInt("width_dp", 38)
+        set(v) = sp.edit().putInt("width_dp", v).apply()
+
+    /** Button length (height) in dp (30..120). Touch strip length = 4× it. */
     var sizeDp: Int
         get() = sp.getInt("size_dp", 48)
         set(v) = sp.edit().putInt("size_dp", v).apply()

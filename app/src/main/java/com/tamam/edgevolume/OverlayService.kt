@@ -113,13 +113,15 @@ class OverlayService : Service() {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun addOverlay() {
-        val size = dp(prefs.sizeDp)
-        val width = (size * 0.8f).toInt()
+        val size = dp(prefs.sizeDp)          // button length
+        val width = dp(prefs.widthDp)        // button width
+        val textBase = minOf(size, width)
+        val gripH = dp(22).coerceAtMost(size)
         val alpha = (prefs.opacity * 255 / 100).coerceIn(30, 255)
         val baseColor = Prefs.COLORS.getOrElse(prefs.colorIndex) { Prefs.COLORS[0] }
         val color = Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
         val right = prefs.rightSide
-        val r = size / 2f
+        val r = minOf(width, size) / 2f
 
         // Rounded only on the side facing the screen centre.
         fun bg(top: Boolean, bottom: Boolean) = GradientDrawable().apply {
@@ -145,7 +147,7 @@ class OverlayService : Service() {
         fun button(label: String, top: Boolean, bottom: Boolean) = TextView(this).apply {
             text = label
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.55f)
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, textBase * 0.6f)
             gravity = Gravity.CENTER
             background = bg(top, bottom)
             layoutParams = LinearLayout.LayoutParams(width, size)
@@ -157,10 +159,10 @@ class OverlayService : Service() {
         val gripView = TextView(this).apply {
             text = GRIP_TEXT
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.28f)
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, textBase * 0.32f)
             gravity = Gravity.CENTER
             background = bg(top = false, bottom = false)
-            layoutParams = LinearLayout.LayoutParams(width, (size * 0.45f).toInt())
+            layoutParams = LinearLayout.LayoutParams(width, gripH)
         }
         grip = gripView
 
@@ -172,7 +174,7 @@ class OverlayService : Service() {
         }
 
         val screenH = resources.displayMetrics.heightPixels
-        val totalH = size * 2 + (size * 0.45f).toInt()
+        val totalH = size * 2 + gripH
         val startY = if (prefs.posY < 0) screenH / 3 else prefs.posY
 
         val lp = WindowManager.LayoutParams(
@@ -332,7 +334,7 @@ class OverlayService : Service() {
      */
     @SuppressLint("ClickableViewAccessibility")
     private fun addTouchStrip() {
-        val width = dp((prefs.sizeDp / 3).coerceAtLeast(10))
+        val width = dp((prefs.widthDp * 2 / 5).coerceAtLeast(6))
         val height = dp(prefs.sizeDp * 4)
         val alpha = (prefs.opacity * 255 / 100).coerceIn(10, 255)
         val baseColor = Prefs.COLORS.getOrElse(prefs.colorIndex) { Prefs.COLORS[0] }
