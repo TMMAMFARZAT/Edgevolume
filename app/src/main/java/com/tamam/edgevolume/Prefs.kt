@@ -41,9 +41,20 @@ class Prefs(context: Context) {
         get() = sp.getInt("pos_y", -1)
         set(v) = sp.edit().putInt("pos_y", v).apply()
 
+    /** System volume panel – hidden by default (the circle replaces it). */
     var showSystemPanel: Boolean
-        get() = sp.getBoolean("show_panel", true)
-        set(v) = sp.edit().putBoolean("show_panel", v).apply()
+        get() = sp.getBoolean("show_panel_v2", false)
+        set(v) = sp.edit().putBoolean("show_panel_v2", v).apply()
+
+    /** Circle indicator in the middle of the screen. */
+    var showCircle: Boolean
+        get() = sp.getBoolean("show_circle", true)
+        set(v) = sp.edit().putBoolean("show_circle", v).apply()
+
+    /** Touch-mode sensitivity 1 (slow) .. 10 (very sensitive). */
+    var sensitivity: Int
+        get() = sp.getInt("sensitivity", 5)
+        set(v) = sp.edit().putInt("sensitivity", v).apply()
 
     var haptic: Boolean
         get() = sp.getBoolean("haptic", true)

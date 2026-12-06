@@ -22,4 +22,6 @@
     <string name="mode">Control type</string>
     <string name="mode_buttons">Buttons (+ / −)</string>
     <string name="mode_touch">Touch (swipe on edge)</string>
+    <string name="sensitivity">Touch sensitivity: %1$d / 10</string>
+    <string name="show_circle">Show volume circle in the middle of the screen</string>
 </resources>

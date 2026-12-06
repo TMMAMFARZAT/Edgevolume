@@ -198,6 +198,8 @@ class OverlayService : Service() {
     }
 
     private fun removeOverlay() {
+        handler.removeCallbacks(hideCircle)
+        removeCircle()
         root?.let { runCatching { wm.removeView(it) } }
         root = null
         params = null
@@ -232,22 +234,67 @@ class OverlayService : Service() {
     }
 
     private fun adjust(direction: Int, v: View) {
-        // In touch mode there is no strip text for the level, so the system panel is always shown.
-        val flags = if (prefs.showSystemPanel || grip == null) AudioManager.FLAG_SHOW_UI else 0
+        val flags = if (prefs.showSystemPanel) AudioManager.FLAG_SHOW_UI else 0
         // Same behaviour as hardware keys: changes media volume while playing, otherwise ringer.
         audio.adjustSuggestedStreamVolume(direction, AudioManager.USE_DEFAULT_STREAM_TYPE, flags)
         if (prefs.haptic) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        if (!prefs.showSystemPanel && grip != null) showLevel()
+        showLevel()
     }
 
-    /** When the system panel is hidden, show the level as % in the middle strip. */
-    private fun showLevel() {
+    private fun currentPercent(): Int {
         val stream = if (audio.isMusicActive) AudioManager.STREAM_MUSIC else AudioManager.STREAM_RING
         val max = audio.getStreamMaxVolume(stream).coerceAtLeast(1)
-        val pct = audio.getStreamVolume(stream) * 100 / max
-        grip?.text = "$pct%"
-        handler.removeCallbacks(resetGrip)
-        handler.postDelayed(resetGrip, 1200)
+        return audio.getStreamVolume(stream) * 100 / max
+    }
+
+    /** Show the level: circle in the screen centre, or % on the middle strip. */
+    private fun showLevel() {
+        val pct = currentPercent()
+        if (prefs.showCircle) {
+            showCircle(pct)
+        } else if (!prefs.showSystemPanel && grip != null) {
+            grip?.text = "$pct%"
+            handler.removeCallbacks(resetGrip)
+            handler.postDelayed(resetGrip, 1200)
+        }
+    }
+
+    // ---------------------------------------------------------------- centre circle
+
+    private var circle: VolumeCircleView? = null
+    private val hideCircle = Runnable {
+        circle?.animate()?.alpha(0f)?.setDuration(250)?.withEndAction { removeCircle() }?.start()
+    }
+
+    private fun showCircle(pct: Int) {
+        val view = circle ?: run {
+            val base = Prefs.COLORS.getOrElse(prefs.colorIndex) { Prefs.COLORS[0] }
+            // Black/grey buttons → purple ring like the system style; otherwise match the button colour.
+            val accent = if (prefs.colorIndex == 0 || prefs.colorIndex == 6) Color.rgb(124, 111, 240)
+                         else Color.rgb(Color.red(base), Color.green(base), Color.blue(base))
+            val size = dp(150)
+            val v = VolumeCircleView(this, accent)
+            val lp = WindowManager.LayoutParams(
+                size, size,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT
+            ).apply { gravity = Gravity.CENTER }
+            runCatching { wm.addView(v, lp) }
+            circle = v
+            v
+        }
+        view.animate().cancel()
+        view.alpha = 1f
+        view.percent = pct
+        handler.removeCallbacks(hideCircle)
+        handler.postDelayed(hideCircle, 1300)
+    }
+
+    private fun removeCircle() {
+        circle?.let { runCatching { wm.removeView(it) } }
+        circle = null
     }
 
     /** Drag the middle strip to move the buttons up/down along the edge. */
@@ -318,7 +365,8 @@ class OverlayService : Service() {
             y = startY.coerceIn(0, (screenH - height).coerceAtLeast(0))
         }
 
-        val step = dp(22)          // finger travel for one volume step
+        // Finger travel for one volume step: sensitivity 1 → 40dp … 10 → 8dp
+        val step = dp(44 - prefs.sensitivity.coerceIn(1, 10) * 36 / 10)
         val slop = dp(8)
         var downRawY = 0f
         var lastStepY = 0f

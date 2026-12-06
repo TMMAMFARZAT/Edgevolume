@@ -22,4 +22,6 @@
     <string name="mode">طريقة التحكم</string>
     <string name="mode_buttons">أزرار (+ / −)</string>
     <string name="mode_touch">لمس (سحب على الحافة)</string>
+    <string name="sensitivity">حساسية اللمس: %1$d / 10</string>
+    <string name="show_circle">إظهار دائرة مستوى الصوت في وسط الشاشة</string>
 </resources>

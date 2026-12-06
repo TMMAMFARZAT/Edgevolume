@@ -53,11 +53,27 @@ class MainActivity : Activity() {
             if (checked) OverlayService.start(this) else OverlayService.stop(this)
         }
 
+        // Touch sensitivity (only used in touch mode)
+        val tvSens = findViewById<TextView>(R.id.tvSens)
+        val sbSens = findViewById<SeekBar>(R.id.sbSens)
+        sbSens.progress = prefs.sensitivity
+        tvSens.text = getString(R.string.sensitivity, prefs.sensitivity)
+        sbSens.setOnSeekBarChangeListener(seek { v ->
+            prefs.sensitivity = v
+            tvSens.text = getString(R.string.sensitivity, v)
+        })
+        fun updateSensVisibility() {
+            val vis = if (prefs.touchMode) View.VISIBLE else View.GONE
+            tvSens.visibility = vis; sbSens.visibility = vis
+        }
+        updateSensVisibility()
+
         // Mode: buttons or swipe
         val rgMode = findViewById<RadioGroup>(R.id.rgMode)
         rgMode.check(if (prefs.touchMode) R.id.rbTouch else R.id.rbButtons)
         rgMode.setOnCheckedChangeListener { _, id ->
             prefs.touchMode = id == R.id.rbTouch
+            updateSensVisibility()
             refreshOverlay()
         }
 
@@ -91,6 +107,10 @@ class MainActivity : Activity() {
 
         buildColorRow()
 
+        findViewById<Switch>(R.id.swCircle).apply {
+            isChecked = prefs.showCircle
+            setOnCheckedChangeListener { _, c -> prefs.showCircle = c }
+        }
         findViewById<Switch>(R.id.swPanel).apply {
             isChecked = prefs.showSystemPanel
             setOnCheckedChangeListener { _, c -> prefs.showSystemPanel = c }

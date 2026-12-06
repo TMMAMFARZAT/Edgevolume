@@ -54,6 +54,15 @@
                 android:text="@string/mode_touch" />
         </RadioGroup>
 
+        <TextView android:id="@+id/tvSens" style="@style/Section" />
+
+        <SeekBar
+            android:id="@+id/sbSens"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:min="1"
+            android:max="10" />
+
         <TextView style="@style/Section" android:text="@string/side" />
 
         <RadioGroup
@@ -102,6 +111,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal" />
+
+        <Switch
+            android:id="@+id/swCircle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/show_circle" />
 
         <Switch
             android:id="@+id/swPanel"
