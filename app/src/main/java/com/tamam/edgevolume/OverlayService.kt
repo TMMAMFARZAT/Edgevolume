@@ -1,0 +1,293 @@
+package com.tamam.edgevolume
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.provider.Settings
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/**
+ * Foreground service that draws two floating volume buttons (+ / −) on the screen edge.
+ */
+class OverlayService : Service() {
+
+    private lateinit var wm: WindowManager
+    private lateinit var audio: AudioManager
+    private lateinit var prefs: Prefs
+    private val handler = Handler(Looper.getMainLooper())
+
+    private var root: LinearLayout? = null
+    private var params: WindowManager.LayoutParams? = null
+    private var grip: TextView? = null
+    private var repeatTask: Runnable? = null
+    private val resetGrip = Runnable { grip?.text = GRIP_TEXT }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        prefs = Prefs(this)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            prefs.enabled = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        startInForeground()
+        if (!Settings.canDrawOverlays(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        // (Re)build the overlay with the current settings.
+        removeOverlay()
+        addOverlay()
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        removeOverlay()
+        super.onDestroy()
+    }
+
+    // ---------------------------------------------------------------- notification
+
+    private fun startInForeground() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, getString(R.string.channel_name), NotificationManager.IMPORTANCE_MIN)
+        )
+        val openApp = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val stop = PendingIntent.getService(
+            this, 1, Intent(this, OverlayService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val notification: Notification = Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_volume)
+            .setContentTitle(getString(R.string.notif_title))
+            .setContentText(getString(R.string.notif_text))
+            .setContentIntent(openApp)
+            .setOngoing(true)
+            .addAction(Notification.Action.Builder(null, getString(R.string.stop), stop).build())
+            .build()
+
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIF_ID, notification)
+        }
+    }
+
+    // ---------------------------------------------------------------- overlay
+
+    private fun dp(v: Int): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun addOverlay() {
+        val size = dp(prefs.sizeDp)
+        val width = (size * 0.8f).toInt()
+        val alpha = (prefs.opacity * 255 / 100).coerceIn(30, 255)
+        val baseColor = Prefs.COLORS.getOrElse(prefs.colorIndex) { Prefs.COLORS[0] }
+        val color = Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
+        val right = prefs.rightSide
+        val r = size / 2f
+
+        // Rounded only on the side facing the screen centre.
+        fun bg(top: Boolean, bottom: Boolean) = GradientDrawable().apply {
+            setColor(color)
+            val radii = if (right) {
+                floatArrayOf(
+                    if (top) r else 0f, if (top) r else 0f,   // top-left
+                    0f, 0f,                                   // top-right
+                    0f, 0f,                                   // bottom-right
+                    if (bottom) r else 0f, if (bottom) r else 0f // bottom-left
+                )
+            } else {
+                floatArrayOf(
+                    0f, 0f,
+                    if (top) r else 0f, if (top) r else 0f,
+                    if (bottom) r else 0f, if (bottom) r else 0f,
+                    0f, 0f
+                )
+            }
+            cornerRadii = radii
+        }
+
+        fun button(label: String, top: Boolean, bottom: Boolean) = TextView(this).apply {
+            text = label
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.55f)
+            gravity = Gravity.CENTER
+            background = bg(top, bottom)
+            layoutParams = LinearLayout.LayoutParams(width, size)
+            contentDescription = label
+        }
+
+        val up = button("+", top = true, bottom = false)
+        val down = button("−", top = false, bottom = true)
+        val gripView = TextView(this).apply {
+            text = GRIP_TEXT
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.28f)
+            gravity = Gravity.CENTER
+            background = bg(top = false, bottom = false)
+            layoutParams = LinearLayout.LayoutParams(width, (size * 0.45f).toInt())
+        }
+        grip = gripView
+
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(up)
+            addView(gripView)
+            addView(down)
+        }
+
+        val screenH = resources.displayMetrics.heightPixels
+        val totalH = size * 2 + (size * 0.45f).toInt()
+        val startY = if (prefs.posY < 0) screenH / 3 else prefs.posY
+
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or (if (right) Gravity.RIGHT else Gravity.LEFT)
+            x = 0
+            y = startY.coerceIn(0, (screenH - totalH).coerceAtLeast(0))
+        }
+
+        up.setOnTouchListener(repeatListener(AudioManager.ADJUST_RAISE))
+        down.setOnTouchListener(repeatListener(AudioManager.ADJUST_LOWER))
+        gripView.setOnTouchListener(dragListener(lp, totalH))
+
+        wm.addView(layout, lp)
+        root = layout
+        params = lp
+    }
+
+    private fun removeOverlay() {
+        root?.let { runCatching { wm.removeView(it) } }
+        root = null
+        params = null
+        grip = null
+    }
+
+    /** Tap = one step, hold = keep changing (like the physical keys). */
+    private fun repeatListener(direction: Int) = View.OnTouchListener { v, e ->
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                v.alpha = 0.6f
+                adjust(direction, v)
+                val task = object : Runnable {
+                    override fun run() {
+                        adjust(direction, v)
+                        handler.postDelayed(this, 120)
+                    }
+                }
+                repeatTask = task
+                handler.postDelayed(task, 450)
+                true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                v.alpha = 1f
+                repeatTask?.let { handler.removeCallbacks(it) }
+                repeatTask = null
+                if (e.actionMasked == MotionEvent.ACTION_UP) v.performClick()
+                true
+            }
+            else -> true
+        }
+    }
+
+    private fun adjust(direction: Int, v: View) {
+        val flags = if (prefs.showSystemPanel) AudioManager.FLAG_SHOW_UI else 0
+        // Same behaviour as hardware keys: changes media volume while playing, otherwise ringer.
+        audio.adjustSuggestedStreamVolume(direction, AudioManager.USE_DEFAULT_STREAM_TYPE, flags)
+        if (prefs.haptic) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if (!prefs.showSystemPanel) showLevel()
+    }
+
+    /** When the system panel is hidden, show the level as % in the middle strip. */
+    private fun showLevel() {
+        val stream = if (audio.isMusicActive) AudioManager.STREAM_MUSIC else AudioManager.STREAM_RING
+        val max = audio.getStreamMaxVolume(stream).coerceAtLeast(1)
+        val pct = audio.getStreamVolume(stream) * 100 / max
+        grip?.text = "$pct%"
+        handler.removeCallbacks(resetGrip)
+        handler.postDelayed(resetGrip, 1200)
+    }
+
+    /** Drag the middle strip to move the buttons up/down along the edge. */
+    private fun dragListener(lp: WindowManager.LayoutParams, totalH: Int): View.OnTouchListener {
+        var startRawY = 0f
+        var startY = 0
+        return View.OnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    startRawY = e.rawY
+                    startY = lp.y
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val maxY = (resources.displayMetrics.heightPixels - totalH).coerceAtLeast(0)
+                    lp.y = (startY + (e.rawY - startRawY).toInt()).coerceIn(0, maxY)
+                    root?.let { runCatching { wm.updateViewLayout(it, lp) } }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    prefs.posY = lp.y
+                    v.performClick()
+                    true
+                }
+                else -> true
+            }
+        }
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "overlay"
+        private const val NOTIF_ID = 7
+        private const val GRIP_TEXT = "⋮⋮"
+        const val ACTION_STOP = "com.tamam.edgevolume.STOP"
+
+        fun start(context: Context) {
+            context.startForegroundService(Intent(context, OverlayService::class.java))
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, OverlayService::class.java))
+        }
+    }
+}

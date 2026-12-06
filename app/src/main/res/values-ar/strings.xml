@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">أزرار الصوت الجانبية</string>
+    <string name="grant_permission">منح إذن "الظهور فوق التطبيقات الأخرى"</string>
+    <string name="perm_ok">✓ تم منح إذن الظهور فوق التطبيقات</string>
+    <string name="perm_missing">✗ يحتاج التطبيق إذن "الظهور فوق التطبيقات الأخرى" لعرض الأزرار</string>
+    <string name="enable_buttons">إظهار أزرار الصوت على حافة الشاشة</string>
+    <string name="side">حافة الشاشة</string>
+    <string name="right">اليمين</string>
+    <string name="left">اليسار</string>
+    <string name="size">حجم الزر: %1$d</string>
+    <string name="opacity">درجة الوضوح: %1$d%%</string>
+    <string name="color">لون الأزرار</string>
+    <string name="show_panel">إظهار لوحة الصوت الخاصة بالنظام عند الضغط</string>
+    <string name="haptic">اهتزاز خفيف عند الضغط</string>
+    <string name="tips">• اضغط + أو − لتغيير الصوت، واستمر بالضغط للتغيير المتواصل.\n• اسحب الشريط الأوسط (⋮⋮) لتحريك الأزرار للأعلى أو الأسفل.\n• في هواتف سامسونج: الإعدادات › التطبيقات › أزرار الصوت الجانبية › البطارية › اختر "غير مقيد" حتى لا يغلق النظام الأزرار في الخلفية.</string>
+    <string name="signature">مكتب الرستن الهندسي — المهندس تمام عبد الحسيب فرزات</string>
+    <string name="channel_name">أزرار الصوت</string>
+    <string name="notif_title">أزرار الصوت تعمل</string>
+    <string name="notif_text">اضغط لفتح الإعدادات</string>
+    <string name="stop">إيقاف</string>
+</resources>
