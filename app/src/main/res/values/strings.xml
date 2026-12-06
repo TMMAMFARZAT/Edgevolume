@@ -13,10 +13,13 @@
     <string name="color">Button color</string>
     <string name="show_panel">Show system volume panel when pressing</string>
     <string name="haptic">Vibrate on press</string>
-    <string name="tips">• Tap + or − to change volume; hold to change continuously.\n• Drag the middle strip (⋮⋮) to move the buttons up or down.\n• On Samsung: Settings › Apps › Edge Volume Buttons › Battery › choose "Unrestricted" so the buttons are not closed in the background.</string>
+    <string name="tips">• Tap + or − to change volume; hold to change continuously.\n• Drag the middle strip (⋮⋮) to move the buttons up or down.\n• Touch mode: swipe up on the edge strip to raise volume, down to lower it. Long-press the strip, then drag, to move it.\n• On Samsung: Settings › Apps › Edge Volume Buttons › Battery › choose "Unrestricted" so the buttons are not closed in the background.</string>
     <string name="signature">مكتب الرستن الهندسي — Eng. Tammam Farzat</string>
     <string name="channel_name">Volume buttons</string>
     <string name="notif_title">Volume buttons are active</string>
     <string name="notif_text">Tap to open settings</string>
     <string name="stop">Stop</string>
+    <string name="mode">Control type</string>
+    <string name="mode_buttons">Buttons (+ / −)</string>
+    <string name="mode_touch">Touch (swipe on edge)</string>
 </resources>

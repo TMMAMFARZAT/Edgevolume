@@ -17,6 +17,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("right_side", true)
         set(v) = sp.edit().putBoolean("right_side", v).apply()
 
+    /** false = +/− buttons, true = swipe along an edge strip */
+    var touchMode: Boolean
+        get() = sp.getBoolean("touch_mode", false)
+        set(v) = sp.edit().putBoolean("touch_mode", v).apply()
+
     /** Button size in dp (32..80) */
     var sizeDp: Int
         get() = sp.getInt("size_dp", 48)

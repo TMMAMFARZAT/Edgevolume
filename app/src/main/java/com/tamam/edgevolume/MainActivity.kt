@@ -53,6 +53,14 @@ class MainActivity : Activity() {
             if (checked) OverlayService.start(this) else OverlayService.stop(this)
         }
 
+        // Mode: buttons or swipe
+        val rgMode = findViewById<RadioGroup>(R.id.rgMode)
+        rgMode.check(if (prefs.touchMode) R.id.rbTouch else R.id.rbButtons)
+        rgMode.setOnCheckedChangeListener { _, id ->
+            prefs.touchMode = id == R.id.rbTouch
+            refreshOverlay()
+        }
+
         // Side
         val rg = findViewById<RadioGroup>(R.id.rgSide)
         rg.check(if (prefs.rightSide) R.id.rbRight else R.id.rbLeft)

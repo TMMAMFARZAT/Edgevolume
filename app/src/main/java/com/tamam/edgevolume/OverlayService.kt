@@ -37,7 +37,7 @@ class OverlayService : Service() {
     private lateinit var prefs: Prefs
     private val handler = Handler(Looper.getMainLooper())
 
-    private var root: LinearLayout? = null
+    private var root: View? = null
     private var params: WindowManager.LayoutParams? = null
     private var grip: TextView? = null
     private var repeatTask: Runnable? = null
@@ -65,7 +65,7 @@ class OverlayService : Service() {
         }
         // (Re)build the overlay with the current settings.
         removeOverlay()
-        addOverlay()
+        if (prefs.touchMode) addTouchStrip() else addOverlay()
         return START_STICKY
     }
 
@@ -232,11 +232,12 @@ class OverlayService : Service() {
     }
 
     private fun adjust(direction: Int, v: View) {
-        val flags = if (prefs.showSystemPanel) AudioManager.FLAG_SHOW_UI else 0
+        // In touch mode there is no strip text for the level, so the system panel is always shown.
+        val flags = if (prefs.showSystemPanel || grip == null) AudioManager.FLAG_SHOW_UI else 0
         // Same behaviour as hardware keys: changes media volume while playing, otherwise ringer.
         audio.adjustSuggestedStreamVolume(direction, AudioManager.USE_DEFAULT_STREAM_TYPE, flags)
         if (prefs.haptic) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        if (!prefs.showSystemPanel) showLevel()
+        if (!prefs.showSystemPanel && grip != null) showLevel()
     }
 
     /** When the system panel is hidden, show the level as % in the middle strip. */
@@ -274,6 +275,101 @@ class OverlayService : Service() {
                 else -> true
             }
         }
+    }
+
+    // ---------------------------------------------------------------- touch (swipe) mode
+
+    /**
+     * A thin strip on the screen edge: swipe up = louder, swipe down = quieter.
+     * Long-press (without moving) then drag = move the strip up/down.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun addTouchStrip() {
+        val width = dp((prefs.sizeDp / 3).coerceAtLeast(10))
+        val height = dp(prefs.sizeDp * 4)
+        val alpha = (prefs.opacity * 255 / 100).coerceIn(10, 255)
+        val baseColor = Prefs.COLORS.getOrElse(prefs.colorIndex) { Prefs.COLORS[0] }
+        val color = Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
+        val right = prefs.rightSide
+        val r = width.toFloat()
+
+        val strip = View(this).apply {
+            background = GradientDrawable().apply {
+                setColor(color)
+                cornerRadii = if (right)
+                    floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
+                else
+                    floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f)
+            }
+            layoutParams = android.view.ViewGroup.LayoutParams(width, height)
+        }
+
+        val screenH = resources.displayMetrics.heightPixels
+        val startY = if (prefs.posY < 0) screenH / 3 else prefs.posY
+        val lp = WindowManager.LayoutParams(
+            width, height,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or (if (right) Gravity.RIGHT else Gravity.LEFT)
+            x = 0
+            y = startY.coerceIn(0, (screenH - height).coerceAtLeast(0))
+        }
+
+        val step = dp(22)          // finger travel for one volume step
+        val slop = dp(8)
+        var downRawY = 0f
+        var lastStepY = 0f
+        var startY0 = 0
+        var moved = false
+        var moveMode = false
+        val longPress = Runnable {
+            moveMode = true
+            strip.alpha = 0.5f
+            strip.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
+
+        strip.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downRawY = e.rawY; lastStepY = e.rawY; startY0 = lp.y
+                    moved = false; moveMode = false
+                    handler.postDelayed(longPress, 600)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (moveMode) {
+                        val maxY = (resources.displayMetrics.heightPixels - height).coerceAtLeast(0)
+                        lp.y = (startY0 + (e.rawY - downRawY).toInt()).coerceIn(0, maxY)
+                        root?.let { runCatching { wm.updateViewLayout(it, lp) } }
+                    } else {
+                        if (!moved && kotlin.math.abs(e.rawY - downRawY) > slop) {
+                            moved = true
+                            handler.removeCallbacks(longPress)
+                        }
+                        val dy = e.rawY - lastStepY
+                        if (dy <= -step) {
+                            adjust(AudioManager.ADJUST_RAISE, v); lastStepY = e.rawY
+                        } else if (dy >= step) {
+                            adjust(AudioManager.ADJUST_LOWER, v); lastStepY = e.rawY
+                        }
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    handler.removeCallbacks(longPress)
+                    if (moveMode) prefs.posY = lp.y
+                    moveMode = false
+                    strip.alpha = 1f
+                    if (e.actionMasked == MotionEvent.ACTION_UP) v.performClick()
+                }
+            }
+            true
+        }
+
+        wm.addView(strip, lp)
+        root = strip
+        params = lp
     }
 
     companion object {
