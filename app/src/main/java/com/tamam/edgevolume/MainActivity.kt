@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var btnPermission: Button
     private lateinit var swEnable: Switch
     private lateinit var colorRow: LinearLayout
+    private var updateSensVisibility: () -> Unit = {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,19 +63,14 @@ class MainActivity : Activity() {
             prefs.sensitivity = v
             tvSens.text = getString(R.string.sensitivity, v)
         })
-        fun updateSensVisibility() {
+        updateSensVisibility = {
             val vis = if (prefs.touchMode) View.VISIBLE else View.GONE
             tvSens.visibility = vis; sbSens.visibility = vis
         }
-        updateSensVisibility()
 
-        // Mode: buttons or swipe
-        val rgMode = findViewById<RadioGroup>(R.id.rgMode)
-        rgMode.check(if (prefs.touchMode) R.id.rbTouch else R.id.rbButtons)
-        rgMode.setOnCheckedChangeListener { _, id ->
-            prefs.touchMode = id == R.id.rbTouch
-            updateSensVisibility()
-            refreshOverlay()
+        // Styles page
+        findViewById<View>(R.id.btnStyles).setOnClickListener {
+            startActivity(Intent(this, StylesActivity::class.java))
         }
 
         // Side
@@ -148,6 +144,10 @@ class MainActivity : Activity() {
             swEnable.isChecked = false
         }
         if (granted && prefs.enabled) OverlayService.start(this)
+        updateSensVisibility()
+        val b = Styles.BUTTONS.firstOrNull { it.key == prefs.buttonStyle }?.name ?: ""
+        val i = Styles.INDICATORS.firstOrNull { it.key == prefs.indicatorStyle }?.name ?: ""
+        findViewById<TextView>(R.id.tvCurrentStyles).text = getString(R.string.current_styles, b, i)
     }
 
     private fun refreshOverlay() {

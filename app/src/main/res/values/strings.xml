@@ -25,4 +25,9 @@
     <string name="mode_touch">Touch (swipe on edge)</string>
     <string name="sensitivity">Touch sensitivity: %1$d / 10</string>
     <string name="show_circle">Show volume circle in the middle of the screen</string>
+    <string name="styles_title">Featured styles</string>
+    <string name="tab_buttons">Button styles</string>
+    <string name="tab_indicators">Volume styles</string>
+    <string name="open_styles">🎨  Styles &amp; design</string>
+    <string name="current_styles">Buttons: %1$s  •  Indicator: %2$s</string>
 </resources>

@@ -25,4 +25,9 @@
     <string name="mode_touch">لمس (سحب على الحافة)</string>
     <string name="sensitivity">حساسية اللمس: %1$d / 10</string>
     <string name="show_circle">إظهار دائرة مستوى الصوت في وسط الشاشة</string>
+    <string name="styles_title">الأنماط المميزة</string>
+    <string name="tab_buttons">أنماط الأزرار</string>
+    <string name="tab_indicators">أنماط الصوت</string>
+    <string name="open_styles">🎨  الأنماط والتصميم</string>
+    <string name="current_styles">الأزرار: %1$s  •  المؤشر: %2$s</string>
 </resources>

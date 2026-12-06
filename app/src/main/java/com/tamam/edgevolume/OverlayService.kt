@@ -65,7 +65,12 @@ class OverlayService : Service() {
         }
         // (Re)build the overlay with the current settings.
         removeOverlay()
-        if (prefs.touchMode) addTouchStrip() else addOverlay()
+        val style = prefs.buttonStyle
+        when {
+            style in Styles.TOUCH_STYLES -> addTouchStrip(style)
+            style == "classic" -> addOverlay()
+            else -> addStyledButtons(style)
+        }
         return START_STICKY
     }
 
@@ -199,6 +204,72 @@ class OverlayService : Service() {
         params = lp
     }
 
+    /** +/− buttons drawn in one of the modern styles, floating a little away from the edge. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun addStyledButtons(style: String) {
+        val len = dp(prefs.sizeDp)
+        val wid = dp(prefs.widthDp)
+        val gripH = dp(22)
+        val accent = prefs.accent()
+        val right = prefs.rightSide
+        val d = resources.displayMetrics.density
+
+        val up = ButtonFaceView(this, style, true, accent).apply {
+            layoutParams = LinearLayout.LayoutParams(wid, len); contentDescription = "+"
+        }
+        val down = ButtonFaceView(this, style, false, accent).apply {
+            layoutParams = LinearLayout.LayoutParams(wid, len); contentDescription = "−"
+        }
+        val gripView = TextView(this).apply {
+            text = GRIP_TEXT
+            setTextColor(if (style == "capsule") Color.rgb(120, 120, 128) else accent)
+            setShadowLayer(3 * d, 0f, 0f, if (style == "capsule") Color.TRANSPARENT else Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(wid, gripH)
+        }
+        grip = gripView
+
+        val layout = object : LinearLayout(this) {
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                if (style == "capsule") {
+                    ButtonPainter.drawCapsuleBody(canvas, android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat()), accent, d)
+                }
+                super.onDraw(canvas)
+            }
+        }.apply {
+            orientation = LinearLayout.VERTICAL
+            setWillNotDraw(false)
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            addView(up); addView(gripView); addView(down)
+            alpha = (prefs.opacity / 100f).coerceIn(0.15f, 1f)
+        }
+
+        val screenH = resources.displayMetrics.heightPixels
+        val totalH = len * 2 + gripH
+        val startY = if (prefs.posY < 0) screenH / 3 else prefs.posY
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or (if (right) Gravity.RIGHT else Gravity.LEFT)
+            x = dp(6)
+            y = startY.coerceIn(0, (screenH - totalH).coerceAtLeast(0))
+        }
+
+        up.setOnTouchListener(repeatListener(AudioManager.ADJUST_RAISE))
+        down.setOnTouchListener(repeatListener(AudioManager.ADJUST_LOWER))
+        gripView.setOnTouchListener(dragListener(lp, totalH))
+
+        wm.addView(layout, lp)
+        root = layout
+        params = lp
+    }
+
     private fun removeOverlay() {
         handler.removeCallbacks(hideCircle)
         removeCircle()
@@ -284,21 +355,18 @@ class OverlayService : Service() {
 
     // ---------------------------------------------------------------- centre circle
 
-    private var circle: VolumeCircleView? = null
+    private var circle: IndicatorView? = null
     private val hideCircle = Runnable {
         circle?.animate()?.alpha(0f)?.setDuration(250)?.withEndAction { removeCircle() }?.start()
     }
 
     private fun showCircle(pct: Int) {
         val view = circle ?: run {
-            val base = Prefs.COLORS.getOrElse(prefs.colorIndex) { Prefs.COLORS[0] }
-            // Black/grey buttons → purple ring like the system style; otherwise match the button colour.
-            val accent = if (prefs.colorIndex == 0 || prefs.colorIndex == 6) Color.rgb(124, 111, 240)
-                         else Color.rgb(Color.red(base), Color.green(base), Color.blue(base))
-            val size = dp(150)
-            val v = VolumeCircleView(this, accent)
+            val style = prefs.indicatorStyle
+            val (wDp, hDp) = Styles.indicatorSizeDp(style)
+            val v = IndicatorView(this, style, prefs.accent())
             val lp = WindowManager.LayoutParams(
-                size, size,
+                dp(wDp), dp(hDp),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
@@ -354,23 +422,15 @@ class OverlayService : Service() {
      * Long-press (without moving) then drag = move the strip up/down.
      */
     @SuppressLint("ClickableViewAccessibility")
-    private fun addTouchStrip() {
+    private fun addTouchStrip(style: String) {
         val width = dp((prefs.widthDp * 2 / 5).coerceAtLeast(6))
         val height = dp(prefs.sizeDp * 4)
         val alpha = (prefs.opacity * 255 / 100).coerceIn(10, 255)
         val baseColor = Prefs.COLORS.getOrElse(prefs.colorIndex) { Prefs.COLORS[0] }
         val color = Color.argb(alpha, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor))
         val right = prefs.rightSide
-        val r = width.toFloat()
 
-        val strip = View(this).apply {
-            background = GradientDrawable().apply {
-                setColor(color)
-                cornerRadii = if (right)
-                    floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
-                else
-                    floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f)
-            }
+        val strip = StripView(this, style, color).apply {
             layoutParams = android.view.ViewGroup.LayoutParams(width, height)
         }
 

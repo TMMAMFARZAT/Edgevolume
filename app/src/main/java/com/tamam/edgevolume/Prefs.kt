@@ -22,6 +22,26 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("touch_mode", false)
         set(v) = sp.edit().putBoolean("touch_mode", v).apply()
 
+    /** Button style key (see Styles.BUTTONS). Touch styles switch the app to swipe mode. */
+    var buttonStyle: String
+        get() = sp.getString("button_style", null) ?: if (touchMode) "strip" else "classic"
+        set(v) {
+            sp.edit().putString("button_style", v).apply()
+            touchMode = v in Styles.TOUCH_STYLES
+        }
+
+    /** Indicator style key (see Styles.INDICATORS). */
+    var indicatorStyle: String
+        get() = sp.getString("indicator_style", "c_classic") ?: "c_classic"
+        set(v) = sp.edit().putString("indicator_style", v).apply()
+
+    /** Accent colour (opaque) for drawings; black/grey fall back to purple. */
+    fun accent(): Int {
+        val i = colorIndex
+        val c = if (i == 0 || i == 6) 0x5B5BF0 else COLORS.getOrElse(i) { 0x5B5BF0 }
+        return android.graphics.Color.rgb((c shr 16) and 0xFF, (c shr 8) and 0xFF, c and 0xFF)
+    }
+
     /** Button width in dp (12..80). Touch strip width = 40 % of it. */
     var widthDp: Int
         get() = sp.getInt("width_dp", 38)
@@ -38,7 +58,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("opacity", v).apply()
 
     var colorIndex: Int
-        get() = sp.getInt("color_index", 0)
+        get() = sp.getInt("color_index", 7)
         set(v) = sp.edit().putInt("color_index", v).apply()
 
     /** Vertical position in px from top of screen */
@@ -74,7 +94,8 @@ class Prefs(context: Context) {
             0xC62828, // red
             0x6A1B9A, // purple
             0xEF6C00, // orange
-            0x9E9E9E  // grey
+            0x9E9E9E, // grey
+            0x5B5BF0  // purple (default)
         )
     }
 }

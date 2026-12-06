@@ -23,6 +23,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".StylesActivity"
+            android:exported="false"
+            android:label="@string/styles_title" />
+
         <service
             android:name=".OverlayService"
             android:exported="false"
