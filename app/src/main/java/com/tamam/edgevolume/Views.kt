@@ -7,13 +7,27 @@ import android.view.View
 
 /** Volume indicator shown in the middle of the screen. */
 class IndicatorView(context: Context, private val style: String, private val accent: Int) : View(context) {
+    private var shown = -1f
+    private var anim: android.animation.ValueAnimator? = null
+
+    /** Target level; the drawing glides to it smoothly instead of jumping. */
     var percent: Int = 0
-        set(v) { field = v.coerceIn(0, 100); invalidate() }
+        set(v) {
+            field = v.coerceIn(0, 100)
+            if (shown < 0f) { shown = field.toFloat(); invalidate(); return }
+            anim?.cancel()
+            anim = android.animation.ValueAnimator.ofFloat(shown, field.toFloat()).apply {
+                duration = 220
+                interpolator = android.view.animation.DecelerateInterpolator()
+                addUpdateListener { shown = it.animatedValue as Float; invalidate() }
+                start()
+            }
+        }
 
     init { setLayerType(LAYER_TYPE_SOFTWARE, null) } // shadows and blur
 
     override fun onDraw(canvas: Canvas) {
-        IndicatorPainter.draw(canvas, style, width.toFloat(), height.toFloat(), percent, accent, resources.displayMetrics.density)
+        IndicatorPainter.draw(canvas, style, width.toFloat(), height.toFloat(), shown.coerceAtLeast(0f).toInt(), accent, resources.displayMetrics.density)
     }
 }
 
