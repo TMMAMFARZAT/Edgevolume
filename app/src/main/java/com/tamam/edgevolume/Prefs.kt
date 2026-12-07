@@ -26,7 +26,7 @@ class Prefs(context: Context) {
     var btnStyle: String
         get() = sp.getString("btn_style", null)
             ?: sp.getString("button_style", null)?.takeIf { it !in Styles.TOUCH_STYLES }
-            ?: "classic"
+            ?: "neu"
         set(v) = sp.edit().putString("btn_style", v).apply()
 
     /** Style used in touch (swipe) mode. */
@@ -46,13 +46,13 @@ class Prefs(context: Context) {
 
     /** Indicator style key (see Styles.INDICATORS). */
     var indicatorStyle: String
-        get() = sp.getString("indicator_style", "c_classic") ?: "c_classic"
+        get() = sp.getString("indicator_style", "c_neu") ?: "c_neu"
         set(v) = sp.edit().putString("indicator_style", v).apply()
 
     /** Accent colour (opaque) for drawings; black/grey fall back to purple. */
     fun accent(): Int {
         val i = colorIndex
-        val c = if (i == 0 || i == 6) 0x5B5BF0 else COLORS.getOrElse(i) { 0x5B5BF0 }
+        val c = if (i == 0 || i == 6) 0x1CC5D0 else COLORS.getOrElse(i) { 0x1CC5D0 }
         return android.graphics.Color.rgb((c shr 16) and 0xFF, (c shr 8) and 0xFF, c and 0xFF)
     }
 
@@ -72,7 +72,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("opacity", v).apply()
 
     var colorIndex: Int
-        get() = sp.getInt("color_index", 7)
+        get() = sp.getInt("color_index", 8)
         set(v) = sp.edit().putInt("color_index", v).apply()
 
     /** Vertical position in px from top of screen */
@@ -109,7 +109,8 @@ class Prefs(context: Context) {
             0x6A1B9A, // purple
             0xEF6C00, // orange
             0x9E9E9E, // grey
-            0x5B5BF0  // purple (default)
+            0x5B5BF0, // purple
+            0x1CC5D0  // teal (default, soft-UI theme)
         )
     }
 }

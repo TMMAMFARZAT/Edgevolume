@@ -26,6 +26,7 @@ object Styles {
     val BUTTONS = listOf(
         StyleItem("strip", "شريط قياسي", "Standard strip"),
         StyleItem("line", "بسيط وأنيق", "Simple line"),
+        StyleItem("neu", "ناعم (نيومورفيزم)", "Soft UI (neumorphism)"),
         StyleItem("circles", "عقد دائرية", "Round knobs"),
         StyleItem("modern", "جزر عصرية", "Modern islands"),
         StyleItem("bevel", "مشطوف ثلاثي الأبعاد", "3D bevel"),
@@ -58,6 +59,7 @@ object Styles {
         StyleItem("material", "ماتيريال ون", "Material One", 0),
         StyleItem("simple_v", "بسيط (كبسولة)", "Simple (capsule)", 0),
 
+        StyleItem("c_neu", "دائري ناعم (نيومورفيزم)", "Soft UI circle", 1),
         StyleItem("c_classic", "دائري كلاسيكي", "Classic circle", 1),
         StyleItem("c_neon", "دائري نيون", "Neon circle", 1),
         StyleItem("c_simple", "دائري بسيط", "Simple circle", 1),
@@ -125,6 +127,7 @@ object IndicatorPainter {
             "c_ring" -> ring(c, w, h, p, accent, d, thick = 20f, track = withAlpha(accent, 50), showText = true)
             "c_glass" -> ring(c, w, h, p, accent, d, thick = 10f, track = withAlpha(Color.WHITE, 200), bg = withAlpha(Color.WHITE, 110), glassBorder = true)
             "c_pulse" -> pulse(c, w, h, p, accent, d)
+            "c_neu" -> neuCircle(c, w, h, p, accent, d)
             "a_basic" -> arc(c, w, h, p, accent, d, 10f, Color.rgb(215, 215, 222), false)
             "a_neon" -> arc(c, w, h, p, NEON, d, 10f, withAlpha(NEON, 60), true)
             "a_modern" -> arc(c, w, h, p, accent, d, 20f, withAlpha(accent, 55), false)
@@ -266,6 +269,25 @@ object IndicatorPainter {
         }
         if (p > 0) c.drawArc(box, -90f, 360f * p, false, arcPaint)
         if (showText) pctText(c, cx, cy, rr * 0.5f, p, text)
+    }
+
+    private fun neuCircle(c: Canvas, w: Float, h: Float, p: Float, a: Int, d: Float) {
+        val bg = Color.rgb(236, 240, 243)
+        val cx = w / 2; val cy = h / 2; val r = min(w, h) / 2 - 14 * d
+        c.drawCircle(cx, cy, r, fill(bg).apply { setShadowLayer(9 * d, 5 * d, 5 * d, Color.argb(150, 163, 177, 198)) })
+        c.drawCircle(cx, cy, r, fill(bg).apply { setShadowLayer(9 * d, -5 * d, -5 * d, Color.WHITE) })
+        val sw = 10 * d
+        val rr = r - 12 * d
+        val box = RectF(cx - rr, cy - rr, cx + rr, cy + rr)
+        c.drawArc(box, 0f, 360f, false, stroke(Color.rgb(222, 228, 235), sw))
+        val light = Color.rgb(
+            (Color.red(a) + 255) / 2, (Color.green(a) + 255) / 2, (Color.blue(a) + 255) / 2)
+        val ap = stroke(a, sw)
+        ap.shader = SweepGradient(cx, cy, intArrayOf(light, a, light), null).also {
+            val m = android.graphics.Matrix(); m.setRotate(-90f, cx, cy); it.setLocalMatrix(m)
+        }
+        if (p > 0) c.drawArc(box, -90f, 360f * p, false, ap)
+        pctText(c, cx, cy, rr * 0.55f, p, Color.rgb(43, 47, 54))
     }
 
     private fun circleDot(c: Canvas, w: Float, h: Float, p: Float, a: Int, d: Float) {
@@ -420,6 +442,14 @@ object ButtonPainter {
         val s = min(r.width(), r.height())
         val shadow = { pt: Paint -> pt.setShadowLayer(4 * d, 0f, 1.5f * d, withAlpha(Color.BLACK, 70)); pt }
         when (key) {
+            "neu" -> {
+                val bg = Color.rgb(236, 240, 243)
+                val q = RectF(r.centerX() - s / 2 + 6 * d, r.centerY() - s / 2 + 6 * d, r.centerX() + s / 2 - 6 * d, r.centerY() + s / 2 - 6 * d)
+                val rad = s * 0.24f
+                c.drawRoundRect(q, rad, rad, fill(bg).apply { setShadowLayer(5 * d, 3 * d, 3 * d, Color.argb(160, 150, 163, 184)) })
+                c.drawRoundRect(q, rad, rad, fill(bg).apply { setShadowLayer(5 * d, -3 * d, -3 * d, Color.WHITE) })
+                glyph(c, r, plus, a)
+            }
             "circles" -> {
                 c.drawCircle(r.centerX(), r.centerY(), s / 2 - 2 * d, shadow(fill(Color.WHITE)))
                 glyph(c, r, plus, a)
