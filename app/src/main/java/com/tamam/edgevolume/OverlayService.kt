@@ -265,6 +265,15 @@ class OverlayService : Service() {
         params = lp
     }
 
+    private fun vibrate() {
+        runCatching {
+            val vib = if (Build.VERSION.SDK_INT >= 31)
+                (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
+            else @Suppress("DEPRECATION") (getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator)
+            vib.vibrate(android.os.VibrationEffect.createOneShot(45, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+        }
+    }
+
     private fun buildOverlay() {
         val style = prefs.buttonStyle
         when {
@@ -476,7 +485,7 @@ class OverlayService : Service() {
 
         // Finger travel for one volume step: sensitivity 1 → 40dp … 10 → 8dp
         val step = dp(44 - prefs.sensitivity.coerceIn(1, 10) * 36 / 10)
-        val slop = dp(8)
+        val slop = dp(18)          // finger may wobble a bit while holding
         var downRawY = 0f
         var lastStepY = 0f
         var startY0 = 0
@@ -484,7 +493,10 @@ class OverlayService : Service() {
         var moveMode = false
         val longPress = Runnable {
             moveMode = true
-            strip.alpha = 0.5f
+            // Clear "you can move it now" feedback: vibrate + make the strip wider and solid.
+            strip.alpha = 1f
+            strip.scaleX = 1.8f
+            vibrate()
             strip.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         }
 
@@ -493,7 +505,7 @@ class OverlayService : Service() {
                 MotionEvent.ACTION_DOWN -> {
                     downRawY = e.rawY; lastStepY = e.rawY; startY0 = lp.y
                     moved = false; moveMode = false
-                    handler.postDelayed(longPress, 600)
+                    handler.postDelayed(longPress, 450)
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (moveMode) {
@@ -518,7 +530,7 @@ class OverlayService : Service() {
                     handler.removeCallbacks(longPress)
                     if (moveMode) finishMove(lp, e.rawX, 0)
                     moveMode = false
-                    strip.alpha = 1f
+                    strip.scaleX = 1f
                     if (e.actionMasked == MotionEvent.ACTION_UP) v.performClick()
                 }
             }

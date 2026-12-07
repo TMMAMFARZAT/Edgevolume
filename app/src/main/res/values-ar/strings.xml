@@ -30,4 +30,8 @@
     <string name="tab_indicators">أنماط الصوت</string>
     <string name="open_styles">🎨  الأنماط والتصميم</string>
     <string name="current_styles">الأزرار: %1$s  •  المؤشر: %2$s</string>
+    <string name="sec_touch">وضع اللمس (سحب)</string>
+    <string name="sec_touch_sub">اسحب للأعلى أو الأسفل على شريط الحافة · اضغط مطوّلاً ثم اسحب لنقله</string>
+    <string name="sec_buttons">وضع الأزرار (+ / −)</string>
+    <string name="sec_buttons_sub">اضغط أو استمر بالضغط على الأزرار · اسحب ⋮⋮ في الوسط لنقلها</string>
 </resources>

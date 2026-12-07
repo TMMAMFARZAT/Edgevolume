@@ -30,4 +30,8 @@
     <string name="tab_indicators">Volume styles</string>
     <string name="open_styles">🎨  Styles &amp; design</string>
     <string name="current_styles">Buttons: %1$s  •  Indicator: %2$s</string>
+    <string name="sec_touch">Touch mode (swipe)</string>
+    <string name="sec_touch_sub">Swipe up/down on the edge strip · long-press then drag to move it</string>
+    <string name="sec_buttons">Buttons mode (+ / −)</string>
+    <string name="sec_buttons_sub">Tap or hold the buttons · drag the middle ⋮⋮ to move them</string>
 </resources>

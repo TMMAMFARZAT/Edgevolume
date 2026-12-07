@@ -68,18 +68,6 @@ class MainActivity : Activity() {
             tvSens.visibility = vis; sbSens.visibility = vis
         }
 
-        // Mode: buttons or touch (swipe). Each mode remembers its own style.
-        val rgMode = findViewById<RadioGroup>(R.id.rgMode)
-        rgMode.setOnCheckedChangeListener { _, id ->
-            val touch = id == R.id.rbTouch
-            if (touch != prefs.touchMode) {
-                prefs.touchMode = touch
-                updateSensVisibility()
-                updateStyleLabel()
-                refreshOverlay()
-            }
-        }
-
         // Styles page
         findViewById<View>(R.id.btnStyles).setOnClickListener {
             startActivity(Intent(this, StylesActivity::class.java))
@@ -160,8 +148,6 @@ class MainActivity : Activity() {
         }
         if (granted && prefs.enabled) OverlayService.start(this)
         updateSensVisibility()
-        // The styles page may have changed the mode.
-        findViewById<RadioGroup>(R.id.rgMode).check(if (prefs.touchMode) R.id.rbTouch else R.id.rbButtons)
         updateStyleLabel()
         // The buttons may have been dragged to the other edge.
         findViewById<RadioGroup>(R.id.rgSide).check(if (prefs.rightSide) R.id.rbRight else R.id.rbLeft)

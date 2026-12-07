@@ -106,7 +106,7 @@ class StylesActivity : Activity() {
     private fun renderButtons() {
         val accent = prefs.accent()
         val selected = prefs.buttonStyle
-        val cards = Styles.BUTTONS.map { item ->
+        fun build(items: List<StyleItem>) = items.map { item ->
             val preview = PreviewView(this, 70, 130) { c, w, h, d ->
                 when {
                     item.key in Styles.TOUCH_STYLES -> {
@@ -128,7 +128,10 @@ class StylesActivity : Activity() {
                 render()
             }
         }
-        addGrid(cards, 3)
+        sectionHeader(getString(R.string.sec_touch), getString(R.string.sec_touch_sub))
+        addGrid(build(Styles.BUTTONS.filter { it.key in Styles.TOUCH_STYLES }), 3)
+        sectionHeader(getString(R.string.sec_buttons), getString(R.string.sec_buttons_sub))
+        addGrid(build(Styles.BUTTONS.filter { it.key !in Styles.TOUCH_STYLES }), 3)
     }
 
     // ------------------------------------------------------------ indicators tab
